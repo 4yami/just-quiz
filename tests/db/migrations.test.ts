@@ -24,6 +24,8 @@ describe("runMigrations", () => {
         "accepted_answers",
         "schema_migrations",
         "quiz_overview",
+        "users",
+        "sessions",
       ])
     );
   });
@@ -33,7 +35,7 @@ describe("runMigrations", () => {
     runMigrations(db);
     runMigrations(db);
     const row: any = db.prepare("SELECT COUNT(*) AS n FROM schema_migrations").get();
-    expect(row.n).toBe(1);
+    expect(row.n).toBe(2);
   });
 
   it("enables foreign keys", () => {
