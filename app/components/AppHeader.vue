@@ -6,11 +6,19 @@ const isMenuOpen = ref(false);
 const route = useRoute();
 const { mode, toggleMode } = useColorMode();
 const { sessions } = useQuizSession();
+const { user, isAuthenticated, fetchMe, logout } = useAuth();
+
+onMounted(fetchMe);
+
+const handleLogout = async () => {
+    await logout();
+    closeMenu();
+    await navigateTo('/');
+};
 
 const navLinks = [
     { label: 'About', to: '/about' },
     { label: 'Format', to: '/format' },
-    { label: 'Drive', to: '/setup' },
     { label: 'Dashboard', to: '/' },
 ];
 
@@ -54,6 +62,21 @@ const activeSession = computed<QuizSession | null>(() => {
                 </NuxtLink>
                 <!-- Install / Launch CTA (visible at tablet/desktop widths) -->
                 <LaunchAppButton label="Install JustQuiz" class="ml-2" />
+
+                <!-- Account state -->
+                <div class="ml-2 flex items-center gap-1 border-l border-border pl-2">
+                    <template v-if="isAuthenticated">
+                        <span class="flex items-center gap-1.5 rounded-lg bg-muted px-3 py-2 text-sm font-medium text-foreground">
+                            <AppIcon name="lucide:user" class="h-4 w-4" />
+                            {{ user?.username }}
+                        </span>
+                        <button type="button" class="btn-ghost px-3 py-2 text-sm" @click="handleLogout">
+                            <AppIcon name="lucide:log-out" class="h-4 w-4" />
+                            Log out
+                        </button>
+                    </template>
+                    <NuxtLink v-else to="/login" class="btn-outline px-4 py-2 text-sm">Log in</NuxtLink>
+                </div>
             </nav>
 
             <!-- Right side: theme toggle + mobile menu button -->
@@ -113,6 +136,19 @@ const activeSession = computed<QuizSession | null>(() => {
                             : 'text-muted-foreground hover:bg-muted hover:text-foreground'">
                         {{ link.label }}
                     </NuxtLink>
+                    <div class="mt-2 border-t border-border pt-2">
+                        <template v-if="isAuthenticated">
+                            <p class="px-4 py-2 text-sm text-muted-foreground">
+                                Signed in as
+                                <span class="font-medium text-foreground">{{ user?.username }}</span>
+                            </p>
+                            <button type="button" class="btn-ghost w-full justify-start" @click="handleLogout">
+                                <AppIcon name="lucide:log-out" class="h-4 w-4" />
+                                Log out
+                            </button>
+                        </template>
+                        <NuxtLink v-else to="/login" class="btn-outline w-full" @click="closeMenu">Log in</NuxtLink>
+                    </div>
                     <LaunchAppButton label="Install JustQuiz" class="mt-2 w-full" />
                 </div>
             </nav>
