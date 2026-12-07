@@ -14,6 +14,12 @@ The API is implemented with Nitro server routes under `server/api/quizzes/` and 
 | PUT | `/api/quizzes/:id` | Replace a quiz's content |
 | DELETE | `/api/quizzes/:id` | Delete a quiz |
 | GET | `/api/quizzes/short/:prefix` | Resolve a quiz by an ID prefix |
+| POST | `/api/auth/login` | Log in and set a session cookie |
+| POST | `/api/auth/logout` | Log out and clear the session cookie |
+| GET | `/api/auth/me` | Return the current user, or `null` |
+
+Registration (`POST /api/auth/register` and the register page) is a separate
+feature owned by another part of the project and is not documented here.
 
 ## Quiz payload
 
@@ -133,6 +139,56 @@ Returns the quiz whose UUID starts with the supplied prefix, or `404`.
 | 500 | `{ "statusCode": 500, ... }` | Unexpected server/database error |
 
 Validation runs after normalisation, so missing `type` and missing true/false choices are accepted, while empty titles, blank choices, out-of-range indices, and missing accepted answers are rejected.
+
+## Authentication
+
+Login is optional: guests can still browse, create, edit, play, and delete
+quizzes. A successful login stores a random session token in SQLite and sets an
+`httpOnly`, `SameSite=Lax` cookie named `justquiz_session` (7 days by default;
+override with `JUSTQUIZ_SESSION_TTL_DAYS`).
+
+### Log in
+
+```bash
+curl -i -c cookies.txt -X POST http://localhost:3000/api/auth/login \
+  -H 'content-type: application/json' \
+  -d '{"email":"ada@example.com","password":"password123"}'
+```
+
+`200 OK`
+
+```json
+{
+  "user": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "email": "ada@example.com",
+    "username": "ada",
+    "createdAt": 1796616450257
+  }
+}
+```
+
+The email lookup is case-insensitive. Invalid input returns `400 { "errors": [...] }`;
+an unknown email or a wrong password returns `401 { "errors": ["Invalid email or password."] }`.
+The message is deliberately identical in both cases so the API does not reveal
+whether an account exists.
+
+### Current user
+
+```bash
+curl -b cookies.txt http://localhost:3000/api/auth/me
+```
+
+`200 OK` → `{ "user": { ... } }`, or `{ "user": null }` for a guest or an expired session.
+
+### Log out
+
+```bash
+curl -b cookies.txt -X POST http://localhost:3000/api/auth/logout
+```
+
+`204 No Content`. The session row is deleted server-side, so the token cannot be
+reused, and the cookie is cleared.
 
 ## Health check
 
