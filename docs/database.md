@@ -17,6 +17,7 @@ erDiagram
     QUIZZES ||--o{ QUESTIONS : contains
     QUESTIONS ||--o{ CHOICES : has
     QUESTIONS ||--o{ ACCEPTED_ANSWERS : accepts
+    USERS ||--o{ SESSIONS : has
 
     QUIZZES {
         TEXT id PK
@@ -46,6 +47,19 @@ erDiagram
         TEXT text
         INTEGER position
     }
+    USERS {
+        TEXT id PK
+        TEXT email
+        TEXT username
+        TEXT password_hash
+        INTEGER created_at
+    }
+    SESSIONS {
+        TEXT token_hash PK
+        TEXT user_id FK
+        INTEGER created_at
+        INTEGER expires_at
+    }
 ```
 
 `questions.type` is constrained to `single`, `multiple`, `true_false`, or `short_answer`. Foreign keys use `ON DELETE CASCADE`, so deleting a quiz removes its questions, choices, and accepted answers.
@@ -58,9 +72,13 @@ erDiagram
 | `questions` | One row per question | ordered by `position` within a quiz |
 | `choices` | Choice text for single/multiple/true-false | `is_correct = 1` marks a correct option |
 | `accepted_answers` | Accepted text for short-answer questions | one row per spelling/case variant |
+| `users` | Optional accounts for login | `email` and `username` are unique and case-insensitive; `password_hash` is scrypt |
+| `sessions` | Active login sessions | `token_hash` is the SHA-256 of the cookie token; `user_id` cascades on delete |
 | `schema_migrations` | Applied migration filenames | managed by the runner |
 
-Indexes: `quizzes(created_at)`, `questions(quiz_id)`, `choices(question_id)`, `accepted_answers(question_id)`.
+Indexes: `quizzes(created_at)`, `questions(quiz_id)`, `choices(question_id)`, `accepted_answers(question_id)`, `users(email)`, `users(username)`, `sessions(user_id)`, `sessions(expires_at)`.
+
+Sessions older than `expires_at` are rejected on lookup and purged the next time a session is created. Passwords are hashed with Node's built-in scrypt; the plaintext is never stored.
 
 ## View
 

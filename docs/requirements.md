@@ -10,7 +10,7 @@ Scope: the local SQLite edition of JustQuiz. Requirements inherited from the ups
 | FR-02 | Provide persistent navigation to About, Format guide, and Dashboard. |
 | FR-03 | Provide a light/dark theme toggle that starts from the system preference and persists the user's choice. |
 | FR-04 | Show a "Resume quiz" banner for the most recently active session, hidden while already on a quiz page. |
-| FR-05 | Operate as a client-side SPA with the quiz API served from the same origin and no user accounts. |
+| FR-05 | Operate as a client-side SPA with the quiz API served from the same origin; accounts are optional (see group J). |
 
 ## B. Format guidance
 
@@ -97,6 +97,20 @@ Scope: the local SQLite edition of JustQuiz. Requirements inherited from the ups
 | FR-49 | Follow the OS theme on first load and avoid a flash of the wrong theme. |
 | FR-50 | Provide automated Vitest coverage for validation, migrations, the repository, the service, and the API adapter, and run typecheck, tests, and build in CI. |
 
+## J. Optional accounts & login
+
+| ID | Requirement |
+|---|---|
+| FR-51 | Accept email and password on `POST /api/auth/login`; the email lookup is case-insensitive. |
+| FR-52 | Create a server-side session stored in SQLite and set an `httpOnly`, `SameSite=Lax` `justquiz_session` cookie with a configurable expiry (default 7 days). |
+| FR-53 | Resolve the current user from the session cookie and expose it through `GET /api/auth/me`, returning `null` for guests. |
+| FR-54 | Log out by deleting the session server-side and clearing the cookie. |
+| FR-55 | Hash passwords with scrypt and never return password hashes in API responses. |
+| FR-56 | Keep all quiz routes public; login must not be required to browse, create, edit, play, or delete quizzes. |
+| FR-57 | Provide a `/login` page and show login state in the header (Log in, or username plus Log out). |
+
+Registration is a separate feature and is not covered by these requirements.
+
 ## Traceability
 
 | Requirement group | Primary implementation |
@@ -110,3 +124,4 @@ Scope: the local SQLite edition of JustQuiz. Requirements inherited from the ups
 | FR-40 … FR-42 | `app/components/ShareModal.vue` |
 | FR-43 … FR-46 | `db/migrations/001_init.sql`, `server/utils/*`, `server/api/quizzes/*`, `scripts/*` |
 | FR-47 … FR-50 | `nuxt.config.ts`, `app/composables/usePwaInstall.ts`, `tests/*`, `.github/workflows/ci.yml` |
+| FR-51 … FR-57 | `db/migrations/002_auth.sql`, `server/utils/auth*.ts`, `server/utils/password.ts`, `server/api/auth/*`, `app/pages/login.vue`, `app/composables/useAuth.ts`, `app/components/AppHeader.vue` |
