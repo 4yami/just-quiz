@@ -1,10 +1,12 @@
 // server/utils/password.ts
 // Password hashing with Node's built-in scrypt. No external dependencies.
 
-import { randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
-import { promisify } from "node:util";
-
-const scrypt = promisify(scryptCallback);
+import {
+  randomBytes,
+  scrypt as scryptCallback,
+  timingSafeEqual,
+  type ScryptOptions,
+} from "node:crypto";
 
 const PREFIX = "scrypt";
 const N = 16384;
@@ -13,14 +15,20 @@ const P = 1;
 const KEY_LENGTH = 64;
 const SALT_BYTES = 16;
 
-const derive = async (
+const derive = (
   password: string,
   salt: Buffer,
   n: number,
   r: number,
   p: number
 ): Promise<Buffer> =>
-  (await scrypt(password, salt, KEY_LENGTH, { N: n, r, p })) as Buffer;
+  new Promise((resolve, reject) => {
+    const options: ScryptOptions = { N: n, r, p };
+    scryptCallback(password, salt, KEY_LENGTH, options, (error, key) => {
+      if (error) reject(error);
+      else resolve(key);
+    });
+  });
 
 /** Hash a password into `scrypt$N$r$p$<salt>$<hash>` (base64url parts). */
 export const hashPassword = async (password: string): Promise<string> => {
