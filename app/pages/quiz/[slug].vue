@@ -66,6 +66,9 @@ onMounted(async () => {
 
       <!-- Quiz Player -->
       <QuizPlayer :quiz="quiz" />
+
+      <!-- Per-quiz discussion -->
+      <QuizComments :quiz-id="quiz.id" />
     </div>
   </main>
 </template>
