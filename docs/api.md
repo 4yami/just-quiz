@@ -14,6 +14,9 @@ The API is implemented with Nitro server routes under `server/api/quizzes/` and 
 | PUT | `/api/quizzes/:id` | Replace a quiz's content |
 | DELETE | `/api/quizzes/:id` | Delete a quiz |
 | GET | `/api/quizzes/short/:prefix` | Resolve a quiz by an ID prefix |
+| GET | `/api/quizzes/:id/comments` | List a quiz's comments, oldest first |
+| POST | `/api/quizzes/:id/comments` | Post a comment (login required) |
+| DELETE | `/api/quizzes/:id/comments/:commentId` | Delete your own comment (login required) |
 | POST | `/api/auth/login` | Log in and set a session cookie |
 | POST | `/api/auth/register` | Create an account, log it in, and set a session cookie |
 | POST | `/api/auth/logout` | Log out and clear the session cookie |
@@ -118,7 +121,7 @@ curl -X PUT http://localhost:3000/api/quizzes/<id> \
 curl -X DELETE http://localhost:3000/api/quizzes/<id>
 ```
 
-`204 No Content` on success; `404` when the quiz does not exist. Cascade deletes remove questions, choices, and accepted answers.
+`204 No Content` on success; `404` when the quiz does not exist. Cascade deletes remove questions, choices, accepted answers, and comments.
 
 ## Short-ID lookup
 
@@ -128,12 +131,71 @@ curl http://localhost:3000/api/quizzes/short/2d98206c
 
 Returns the quiz whose UUID starts with the supplied prefix, or `404`.
 
+## Comments
+
+Comments are flat and belong to a quiz. Anyone can read them; posting and
+deleting requires a valid session cookie. The author is always taken from the
+session, never from the request body. Bodies are plain text, trimmed, and limited
+to 1,000 characters.
+
+### List comments
+
+```bash
+curl http://localhost:3000/api/quizzes/<quiz-id>/comments
+```
+
+`200 OK`
+
+```json
+[
+  {
+    "id": "1e9d6f2a-1f5d-4a86-9c47-6f1f0f5c2b3e",
+    "quizId": "2d98206c-cf4c-453a-8d7a-3e46b32f78ae",
+    "author": { "id": "11111111-1111-4111-8111-111111111111", "username": "ada" },
+    "body": "Tricky question, but the explanation helped.",
+    "createdAt": 1793873800000,
+    "updatedAt": 1793873800000
+  }
+]
+```
+
+Returns `[]` when the quiz exists but has no comments, and `404` when the quiz
+does not exist.
+
+### Post a comment
+
+```bash
+curl -b cookies.txt -X POST http://localhost:3000/api/quizzes/<quiz-id>/comments \
+  -H 'content-type: application/json' \
+  -d '{"body":"Great practice quiz!"}'
+```
+
+`201 Created` returns the full comment object shown above.
+
+| Status | Meaning |
+|---|---|
+| 400 | `{ "errors": ["Comment cannot be empty."] }` |
+| 401 | No valid session |
+| 404 | Quiz not found |
+
+### Delete a comment
+
+```bash
+curl -b cookies.txt -X DELETE http://localhost:3000/api/quizzes/<quiz-id>/comments/<comment-id>
+```
+
+`204 No Content` on success. Returns `401` without a session, `403` when the
+comment belongs to another user, and `404` when the comment does not exist or
+belongs to another quiz.
+
 ## Errors
 
 | Status | Body | Meaning |
 |---|---|---|
 | 400 | `{ "errors": ["Question 1: needs at least 2 \"choices\"."] }` | Validation or normalisation failed; nothing was written |
-| 404 | `{ "statusCode": 404, "statusMessage": "Quiz not found" }` | Unknown ID or prefix |
+| 401 | `{ "statusCode": 401, "statusMessage": "Authentication required" }` | Comment write attempted without a valid session |
+| 403 | `{ "errors": ["You can only delete your own comments."] }` | Attempted to delete another user's comment |
+| 404 | `{ "statusCode": 404, "statusMessage": "Quiz not found" }` or `{ "errors": ["Comment not found."] }` | Unknown quiz, ID prefix, or comment |
 | 409 | `{ "errors": ["An account with this email already exists."] }` | Registration conflict; nothing was written |
 | 500 | `{ "statusCode": 500, ... }` | Unexpected server/database error |
 

@@ -24,6 +24,7 @@ The UI, quiz editor, import parser, scoring, resume behaviour, and PWA shell are
 - **Four question types** — single choice, multiple choice, true/false, and short answer.
 - **Create, edit, delete, search, and sort** quizzes from the dashboard.
 - **Quiz player** — immediate feedback, explanations, progress, resume, and a final score review.
+- **Per-quiz comments** — logged-in users can discuss a quiz; authors can delete their own comments, and guests can read the thread.
 - **Local database** — normalised tables the lecturer can open with DB Browser for SQLite.
 - **Optional accounts** — register with a username, email, and password (at least 6 characters, any characters), then log in with email and password. Sessions use a server-side cookie; guests keep full quiz access.
 - **Installable PWA** — assets are still installable, but quiz data requires the local server.
@@ -57,6 +58,7 @@ The UI, quiz editor, import parser, scoring, resume behaviour, and PWA shell are
 │  data/justquiz.db            │
 │  quizzes · questions         │
 │  choices · accepted_answers  │
+│  users · sessions · comments │
 └──────────────────────────────┘
 ```
 
@@ -83,7 +85,7 @@ The database lives at `data/justquiz.db` by default. Override it with `JUSTQUIZ_
 
 1. Run `pnpm db:reset` (creates and seeds the file).
 2. Open `data/justquiz.db` in [DB Browser for SQLite](https://sqlitebrowser.org/).
-3. Inspect the tables `quizzes`, `questions`, `choices`, `accepted_answers`, and the view `quiz_overview` — plus `users` and `sessions` once someone has registered.
+3. Inspect the tables `quizzes`, `questions`, `choices`, `accepted_answers`, `users`, `sessions`, `comments`, and the view `quiz_overview`.
 
 Quick command-line check:
 
@@ -103,12 +105,15 @@ See [docs/database.md](docs/database.md) for the schema and mapping rules. A sta
 | PUT | `/api/quizzes/:id` | replace a quiz |
 | DELETE | `/api/quizzes/:id` | delete a quiz |
 | GET | `/api/quizzes/short/:prefix` | resolve a short ID |
+| GET | `/api/quizzes/:id/comments` | list comments for a quiz |
+| POST | `/api/quizzes/:id/comments` | post a comment (login required) |
+| DELETE | `/api/quizzes/:id/comments/:commentId` | delete your own comment (login required) |
 | POST | `/api/auth/register` | create an account and set a session cookie |
 | POST | `/api/auth/login` | log in and set a session cookie |
 | POST | `/api/auth/logout` | log out and clear the cookie |
 | GET | `/api/auth/me` | current user, or `null` |
 
-Validation failures return `400` with `{ "errors": ["..."] }`. See [docs/api.md](docs/api.md). Login is optional; every quiz route stays public.
+Validation failures return `400` with `{ "errors": ["..."] }`. See [docs/api.md](docs/api.md). Login is optional; every quiz route stays public, but comment writes require a session.
 
 ## Scripts
 
@@ -127,7 +132,7 @@ Validation failures return `400` with `{ "errors": ["..."] }`. See [docs/api.md]
 
 ```
 app/                 Vue SPA (pages, components, composables)
-server/api/          Nitro route handlers (quizzes, auth)
+server/api/          Nitro route handlers (quizzes, comments, auth)
 server/utils/        database, migrations, repositories, services, auth helpers
 shared/              types, normalisation, validation used by app + server
 db/migrations/       SQL schema migrations
@@ -140,7 +145,7 @@ data/justquiz.db     local database (git-ignored)
 
 ## Requirements
 
-Functional requirements are catalogued in [docs/requirements.md](docs/requirements.md) (FR-01 … FR-63), grouped by onboarding, import, authoring, playback, resume, export, persistence, accounts, and PWA behaviour.
+Functional requirements are catalogued in [docs/requirements.md](docs/requirements.md) (FR-01 … FR-70), grouped by onboarding, import, authoring, playback, resume, export, persistence, PWA behaviour, accounts, and comments.
 
 ## Limitations
 
