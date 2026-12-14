@@ -106,7 +106,7 @@ Scope: the local SQLite edition of JustQuiz. Requirements inherited from the ups
 | FR-53 | Resolve the current user from the session cookie and expose it through `GET /api/auth/me`, returning `null` for guests. |
 | FR-54 | Log out by deleting the session server-side and clearing the cookie. |
 | FR-55 | Hash passwords with scrypt and never return password hashes in API responses. |
-| FR-56 | Keep all quiz routes public; login must not be required to browse, create, edit, play, or delete quizzes. |
+| FR-56 | Keep quiz CRUD and playback routes public; login is only required for comment writes. |
 | FR-57 | Provide a `/login` page and show login state in the header (Log in, or username plus Log out). |
 | FR-58 | Provide a `/register` page that collects a username, email, and password, linked from the login page and from the header next to Log in. |
 | FR-59 | Accept `username`, `email`, and `password` on `POST /api/auth/register`, and normalise the email exactly as for login (trimmed and lowercased) so the case-insensitive login lookup matches. |
@@ -114,6 +114,18 @@ Scope: the local SQLite edition of JustQuiz. Requirements inherited from the ups
 | FR-61 | Save the registered account in the SQLite `users` table with the password hashed by scrypt; never store or return the plaintext password. |
 | FR-62 | Reject an email or username that is already taken (compared case-insensitively) with `409 { errors: string[] }`, leaving the existing account untouched. |
 | FR-63 | After a successful registration, create a session and set the same `justquiz_session` cookie as login, so the new account is logged in immediately. |
+
+## K. Quiz comments
+
+| ID | Requirement |
+|---|---|
+| FR-64 | Show a per-quiz comment section below the quiz player, ordered oldest first, with author username and timestamp. |
+| FR-65 | Allow logged-in users to post a trimmed plain-text comment of 1–1000 characters; the author must come from the session. |
+| FR-66 | Let guests read comments but require login to post or delete; return `401` for unauthenticated writes. |
+| FR-67 | Allow an author to delete their own comment; return `403` when another user attempts the delete. |
+| FR-68 | Cascade comments when a quiz or user is deleted, while keeping comments when quiz content is edited. |
+| FR-69 | Expose `GET`/`POST /api/quizzes/:id/comments` and `DELETE /api/quizzes/:id/comments/:commentId`. |
+| FR-70 | Cover comment validation, the repository, the service, and the client adapter with Vitest, and document the schema and API. |
 
 ## Traceability
 
@@ -129,3 +141,4 @@ Scope: the local SQLite edition of JustQuiz. Requirements inherited from the ups
 | FR-43 … FR-46 | `db/migrations/001_init.sql`, `server/utils/*`, `server/api/quizzes/*`, `scripts/*` |
 | FR-47 … FR-50 | `nuxt.config.ts`, `app/composables/usePwaInstall.ts`, `tests/*`, `.github/workflows/ci.yml` |
 | FR-51 … FR-63 | `db/migrations/002_auth.sql`, `server/utils/auth*.ts`, `server/utils/password.ts`, `server/api/auth/*`, `shared/auth.ts`, `app/pages/login.vue`, `app/pages/register.vue`, `app/composables/useAuth.ts`, `app/components/AppHeader.vue` |
+| FR-64 … FR-70 | `db/migrations/004_comments.sql`, `shared/comment.ts`, `server/utils/comment*.ts`, `server/api/quizzes/[id]/comments/*`, `app/utils/commentApi.ts`, `app/composables/useQuizComments.ts`, `app/components/QuizComments.vue` |

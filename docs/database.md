@@ -18,6 +18,8 @@ erDiagram
     QUESTIONS ||--o{ CHOICES : has
     QUESTIONS ||--o{ ACCEPTED_ANSWERS : accepts
     USERS ||--o{ SESSIONS : has
+    QUIZZES ||--o{ COMMENTS : has
+    USERS ||--o{ COMMENTS : writes
 
     QUIZZES {
         TEXT id PK
@@ -60,9 +62,17 @@ erDiagram
         INTEGER created_at
         INTEGER expires_at
     }
+    COMMENTS {
+        TEXT id PK
+        TEXT quiz_id FK
+        TEXT user_id FK
+        TEXT body
+        INTEGER created_at
+        INTEGER updated_at
+    }
 ```
 
-`questions.type` is constrained to `single`, `multiple`, `true_false`, or `short_answer`. Foreign keys use `ON DELETE CASCADE`, so deleting a quiz removes its questions, choices, and accepted answers.
+`questions.type` is constrained to `single`, `multiple`, `true_false`, or `short_answer`. Foreign keys use `ON DELETE CASCADE`, so deleting a quiz removes its questions, choices, accepted answers, and comments; deleting a user removes their comments and sessions.
 
 ## Tables
 
@@ -74,9 +84,10 @@ erDiagram
 | `accepted_answers` | Accepted text for short-answer questions | one row per spelling/case variant |
 | `users` | Optional accounts, created through registration and used for login | `email` and `username` are unique and case-insensitive; `password_hash` is scrypt |
 | `sessions` | Active login sessions | `token_hash` is the SHA-256 of the cookie token; `user_id` cascades on delete |
+| `comments` | Flat discussion on a quiz | authored by a `user_id`; `quiz_id` and `user_id` cascade on delete |
 | `schema_migrations` | Applied migration filenames | managed by the runner |
 
-Indexes: `quizzes(created_at)`, `questions(quiz_id)`, `choices(question_id)`, `accepted_answers(question_id)`, `users(email)`, `users(username)`, `sessions(user_id)`, `sessions(expires_at)`.
+Indexes: `quizzes(created_at)`, `questions(quiz_id)`, `choices(question_id)`, `accepted_answers(question_id)`, `users(email)`, `users(username)`, `sessions(user_id)`, `sessions(expires_at)`, `comments(quiz_id, created_at)`, `comments(user_id)`.
 
 Sessions older than `expires_at` are rejected on lookup and purged the next time a session is created. Passwords are hashed with Node's built-in scrypt; the plaintext is never stored. Registration requires a password of at least 6 characters — any characters are allowed — and it is hashed exactly as typed, without trimming.
 
@@ -98,6 +109,8 @@ It returns the quiz ID, title, description, question count, and readable UTC tim
 - `Question.acceptedAnswers` is the ordered `accepted_answers.text` list.
 - On update, all child rows for the quiz are deleted and reinserted inside one transaction; `created_at` is preserved.
 - On insert, a supplied question ID is reused only if it is not already present; otherwise a fresh UUID is generated. A new quiz always receives a new UUID.
+- `Comment.author` is joined from `users`; the stored `body` is plain text. Comments are ordered by `created_at`, then insertion order.
+- Comments reference the quiz, not its questions, so editing quiz content does not remove the discussion.
 
 ## Migrations
 
@@ -109,7 +122,7 @@ Migrations run automatically when the Nitro server starts. They can also be run 
 pnpm db:migrate
 ```
 
-To add a table or column, create the next numbered file (for example `002_add_tags.sql`); never edit an applied migration.
+To add a table or column, create the next numbered file (for example `005_add_tags.sql`); never edit an applied migration.
 
 ## Inspecting with DB Browser for SQLite
 
@@ -136,13 +149,21 @@ SELECT question_id, text
 FROM choices
 WHERE is_correct = 1;
 
+-- Comments with their quiz and author
+SELECT c.created_at, q.title AS quiz, u.username AS author, c.body
+FROM comments c
+JOIN quizzes q ON q.id = c.quiz_id
+JOIN users u   ON u.id = c.user_id
+ORDER BY c.created_at;
+
 -- Row counts
 SELECT 'quizzes' AS table_name, COUNT(*) AS rows FROM quizzes
 UNION ALL SELECT 'questions', COUNT(*) FROM questions
 UNION ALL SELECT 'choices', COUNT(*) FROM choices
 UNION ALL SELECT 'accepted_answers', COUNT(*) FROM accepted_answers
 UNION ALL SELECT 'users', COUNT(*) FROM users
-UNION ALL SELECT 'sessions', COUNT(*) FROM sessions;
+UNION ALL SELECT 'sessions', COUNT(*) FROM sessions
+UNION ALL SELECT 'comments', COUNT(*) FROM comments;
 
 -- Registered accounts (leave password_hash out of demos)
 SELECT username, email, datetime(created_at / 1000, 'unixepoch') AS created_at_utc

@@ -5,6 +5,7 @@ import type { Question, QuestionType, Quiz, QuizInput } from "~~/shared/quiz";
 export interface QuizRepository {
   list(): Quiz[];
   get(id: string): Quiz | null;
+  exists(id: string): boolean;
   getByShortPrefix(prefix: string): Quiz | null;
   create(input: QuizInput): Quiz;
   update(id: string, input: QuizInput): Quiz | null;
@@ -84,6 +85,9 @@ export const createQuizRepository = (db: DatabaseSync): QuizRepository => {
       questions,
     };
   };
+
+  const exists = (id: string): boolean =>
+    db.prepare("SELECT 1 AS found FROM quizzes WHERE id = ?").get(id) !== undefined;
 
   const insertQuestions = (quizId: string, questions: Question[]): void => {
     const existingQuestion = db.prepare("SELECT 1 AS found FROM questions WHERE id = ?");
@@ -176,5 +180,5 @@ export const createQuizRepository = (db: DatabaseSync): QuizRepository => {
     return rows.length === 1 ? get(rows[0]!.id) : null;
   };
 
-  return { list, get, getByShortPrefix, create, update, remove };
+  return { list, get, exists, getByShortPrefix, create, update, remove };
 };

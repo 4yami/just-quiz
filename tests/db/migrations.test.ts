@@ -27,6 +27,7 @@ describe("runMigrations", () => {
         "users",
         "sessions",
         "leaderboard_entries",
+        "comments",
       ])
     );
   });
@@ -37,7 +38,7 @@ describe("runMigrations", () => {
     const first: any = db.prepare("SELECT COUNT(*) AS n FROM schema_migrations").get();
     runMigrations(db);
     const second: any = db.prepare("SELECT COUNT(*) AS n FROM schema_migrations").get();
-    expect(first.n).toBeGreaterThanOrEqual(3);
+    expect(first.n).toBeGreaterThanOrEqual(4);
     expect(second.n).toBe(first.n);
   });
 
